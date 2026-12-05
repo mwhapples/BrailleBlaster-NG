@@ -191,12 +191,11 @@ object V2ToBBXConverter {
         private fun convertSingle(block: Element, section: Element) {
             val tmes = tmes(block)
             val kinds = tmes.map { tmeType(it) }.toSet()
-            val onlyKind = kinds.singleOrNull()?.takeIf { textOf(block).isBlank() || it == "pageind" }
-            when {
-                onlyKind == "boxline" -> toggleBox(section)
-                onlyKind == "newpage" -> pendingNewPages++
-                onlyKind == "sepline" -> log.info("Dropped a 2.0 separation line (no text)")
-                onlyKind == "pageind" -> emit(section, BBX.BLOCK.PAGE_NUM.create().apply { appendChild(textOf(block).trim()) })
+            when (kinds.singleOrNull()?.takeIf { textOf(block).isBlank() || it == "pageind" }) {
+                "boxline" -> toggleBox(section)
+                "newpage" -> pendingNewPages++
+                "sepline" -> log.info("Dropped a 2.0 separation line (no text)")
+                "pageind" -> emit(section, BBX.BLOCK.PAGE_NUM.create().apply { appendChild(textOf(block).trim()) })
                 else -> convertBlockByType(block, typeOf(block), section)
             }
         }
@@ -241,7 +240,7 @@ object V2ToBBXConverter {
         private fun emit(parent: Element, elem: Element) {
             if (pendingNewPages > 0 && BBX.BLOCK.isA(elem)) {
                 BBXDynamicOptionStyleMap.setStyleOptionAttrib(
-                    elem, org.brailleblaster.utd.Style.StyleOption.NEW_PAGES_BEFORE, pendingNewPages
+                    elem, Style.StyleOption.NEW_PAGES_BEFORE, pendingNewPages
                 )
                 pendingNewPages = 0
             }
@@ -493,7 +492,7 @@ object V2ToBBXConverter {
                     container = currentSection.second
                 }
                 if (category != null) {
-                    if (currentCategory?.first != categoryName || currentCategory?.second?.parent !== container) {
+                    if (currentCategory?.first != categoryName || currentCategory.second.parent !== container) {
                         currentCategory = categoryName to BBX.CONTAINER.TPAGE_CATEGORY.create(category).also { container.appendChild(it) }
                     }
                     container = currentCategory.second
